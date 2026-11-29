@@ -105,7 +105,7 @@ def rigctld_command(cmd: str, answer: list[str] | None, error: str = "") -> None
     if not REC.on:
         return
     word = cmd.split(" ", 1)[0]
-    setting = word[:1].isupper() or word.startswith("\\set") or word in ("\\stop_morse",)
+    setting = word[:1].isupper() or word.startswith("\\set") or word in ("\\stop_morse", "\\send_raw")
     shown = cmd if len(cmd) < 80 else cmd[:77] + "…"
     if error:
         REC.note(word, f"GoGoHam → rigctld: {shown}  ✘ {error}", always=True)

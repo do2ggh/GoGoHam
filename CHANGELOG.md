@@ -4,6 +4,17 @@ Was in jeder Version neu ist, die neueste zuerst. Die Versionsnummern: 0.Y = Sam
 
 *Changelog of GoGoHam, newest first (in German).*
 
+## Neu in 0.10.48.3
+
+* **Icom: FM lässt sich wieder einstellen.** Beim IC-9700 (und anderen neueren Icom-Geräten)
+  sprang die Betriebsart nach der Wahl von FM gleich wieder zurück. Ursache ist ein Fehler in
+  Hamlib: Es schickt FM mit einem Filter, den das Gerät nicht kennt – das Gerät lehnt ab, Hamlib
+  meldet trotzdem Erfolg. GoGoHam prüft jetzt nach dem Umschalten auf FM, ob das Gerät wirklich
+  auf FM steht, und schickt den Befehl sonst selbst richtig. Klappt auch das nicht, steht ein
+  Hinweis in der Statuszeile. Die Diagnose-Aufzeichnung zeigt beides.
+* Nach jeder Wahl der Betriebsart liest GoGoHam sie sofort vom Funkgerät zurück – die Anzeige
+  springt nicht mehr kurz auf die alte Betriebsart.
+
 ## Neu in 0.10.48.2
 
 * **Diagnose aufzeichnen.** Neu unter Hilfe → „Diagnose aufzeichnen …“ (und als Knopf im

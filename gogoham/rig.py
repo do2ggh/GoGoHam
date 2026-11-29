@@ -27,6 +27,16 @@ from dataclasses import dataclass
 # schickte -1 = „Filter nicht ändern“, das hat sich im Betrieb nicht bewährt)
 RIG_FILTER = 0
 
+# 0.10.48.3: Hamlib (4.6.2 bis mindestens 4.7.2) schickt Icom-Geräten mit dem Befehl 0x26 FM
+# immer mit Filter 0 – den gibt es nicht. Der IC-9700 lehnt ab (FA), Hamlib meldet trotzdem
+# RPRT 0, und die Anzeige springt zurück. GoGoHam schickt dann selbst 26 00 <Mode> 00 01.
+ICOM_FM_CODES = {"FM": 0x05, "WFM": 0x06}
+
+
+def is_icom_model(model: int) -> bool:
+    """Hamlib-Modelle 3000–3999 sind Icom."""
+    return 3000 <= int(model or 0) < 4000
+
 
 @dataclass
 class RigState:
@@ -114,6 +124,16 @@ class RigctldClient:
     def set_freq(self, hz: int) -> None:
         self.command(f"F {int(hz)}")
 
+    def icom_civaddr(self) -> int:
+        """CI-V-Adresse, die rigctld benutzt (Antwort „civaddr=148“)."""
+        first = self.command("\\get_conf civaddr")[0]
+        return int(first.rsplit("=", 1)[-1].strip(), 0)
+
+    def icom_set_mode_x26(self, civaddr: int, code: int) -> None:
+        """Betriebsart am gewählten VFO direkt per CI-V 0x26 setzen: ohne Daten, Filter 1."""
+        frame = (0xFE, 0xFE, civaddr & 0xFF, 0xE0, 0x26, 0x00, code & 0xFF, 0x00, 0x01, 0xFD)
+        self.command("\\send_raw icom " + ":".join(f"0x{b:02X}" for b in frame))
+
     def set_mode(self, mode: str, passband: int = RIG_FILTER) -> None:
         """Betriebsart setzen – mit dem Standardfilter, den das Funkgerät dafür vorsieht."""
         self.command(f"M {mode} {passband}")
@@ -197,6 +217,7 @@ class RigWorker(threading.Thread):
         self.poll = 0.2 if poll is None else max(self.MIN_POLL, float(poll))
         self._q_avg = 0.0                # gleitender Mittelwert der Abfragedauer (s)
         self._mode_next = 0.0
+        self._civaddr: int | None = None  # CI-V-Adresse (nur Icom, beim ersten Bedarf gefragt)
         self.state = RigState()
         self.lock = threading.Lock()
         self.commands: queue.Queue = queue.Queue()
@@ -227,6 +248,35 @@ class RigWorker(threading.Thread):
         with self.lock:
             for k, v in kw.items():
                 setattr(self.state, k, v)
+
+    def _icom_fm_check(self, mode: str) -> None:
+        """Icom + FM: prüfen, ob das Gerät wirklich umgeschaltet hat; sonst selbst schicken."""
+        code = ICOM_FM_CODES.get(mode)
+        if code is None or not is_icom_model(self.state.model):
+            return
+        if self.client.get_mode() == mode:
+            return
+        diag.event(tr("Funkgerät hat {m} über Hamlib nicht angenommen – GoGoHam schickt den "
+                      "Befehl selbst", m=mode))
+        ok = False
+        try:
+            if self._civaddr is None:
+                self._civaddr = self.client.icom_civaddr()
+            self.client.icom_set_mode_x26(self._civaddr, code)
+            for wait in (0.3, 0.6):
+                time.sleep(wait)
+                if self.client.get_mode() == mode:
+                    ok = True
+                    break
+        except (RuntimeError, ValueError):
+            pass
+        if not ok:
+            self._notice(tr("Funkgerät hat {m} nicht angenommen", m=mode),
+                         tr("Das Funkgerät ist nicht auf {m} umgeschaltet, auch nicht mit dem "
+                            "Ersatzbefehl von GoGoHam. Bitte am Funkgerät selbst umschalten.",
+                            m=mode))
+        else:
+            diag.event(tr("Ersatzbefehl angenommen: Funkgerät steht auf {m}", m=mode))
 
     def _notice(self, text: str, long: str = "") -> None:
         with self.lock:
@@ -337,6 +387,7 @@ class RigWorker(threading.Thread):
                         self._set(ptt=False)
                     self._wpm_ok, self._wpm_next = True, 0.0
                     self._mode_next = 0.0
+                    self._civaddr = None
                     self._tune_link(model)
                 except OSError as e:
                     self._set(connected=False, error=tr("rigctld nicht erreichbar ({e})", e=e))
@@ -358,6 +409,9 @@ class RigWorker(threading.Thread):
                             getattr(self.client, name)(*args)
                         if name == "set_keyspd":
                             self._wpm_next = 0.0       # neues Tempo gleich zurücklesen
+                        if name == "set_mode":
+                            self._mode_next = 0.0      # neue Betriebsart gleich zurücklesen
+                            self._icom_fm_check(str(args[0]))
                         if name == "ptt":
                             with self.lock:
                                 self.state.ptt = bool(args[0])
