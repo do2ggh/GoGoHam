@@ -143,7 +143,7 @@ def test_log_menu_and_voice_tab(tmp_path):
                                       "Baken (NCDXF/IARU)", "Bandöffnung (Vorschau)", "Rotor",
                                       "Station (Plätze und Nachrichten)"]
     assert o["menus"]["&Hilfe"] == ["Handbuch …", "Tastenkürzel", "Nach neuer Version suchen …",
-                                    "Fehlerbericht erstellen …",
+                                    "Fehlerbericht erstellen …", "Diagnose aufzeichnen …",
                                     "☕ Spendier DO2GGH einen Kaffee", "Über GoGoHam …"]
     assert o["sub"] == {"QTC": ["QTC empfangen/geben (WAE) …", "QTC-Liste …"],
                         "Exportieren": ["Log exportieren …", "Cabrillo exportieren …",

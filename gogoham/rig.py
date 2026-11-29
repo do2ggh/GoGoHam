@@ -10,6 +10,7 @@ GoGoHam nur, mit welchem rigctld es spricht – andere Programme sind davon nich
 
 from __future__ import annotations
 
+from . import diag
 from .i18n import tr
 
 import queue
@@ -78,14 +79,22 @@ class RigctldClient:
         return line.decode("ascii", "replace").strip()
 
     def command(self, cmd: str, lines: int = 1) -> list[str]:
+        try:
+            out = self._command(cmd, lines)
+        except (OSError, ConnectionError) as e:
+            diag.rigctld_command(cmd, None, str(e) or type(e).__name__)
+            raise
+        diag.rigctld_command(cmd, out)
+        if out and out[0].startswith("RPRT") and out[0] != "RPRT 0":
+            raise RuntimeError(tr("rigctld meldet Fehler: {p1} ({cmd})", p1=out[0], cmd=cmd))
+        return out
+
+    def _command(self, cmd: str, lines: int) -> list[str]:
         if not self.sock:
             self.connect()
         assert self.sock
         self.sock.sendall((cmd + "\n").encode())
-        out = [self._readline() for _ in range(lines)]
-        if out and out[0].startswith("RPRT") and out[0] != "RPRT 0":
-            raise RuntimeError(tr("rigctld meldet Fehler: {p1} ({cmd})", p1=out[0], cmd=cmd))
-        return out
+        return [self._readline() for _ in range(lines)]
 
     def get_freq(self) -> int:
         return int(float(self.command("f")[0]))

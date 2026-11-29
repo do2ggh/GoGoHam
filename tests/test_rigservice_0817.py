@@ -115,23 +115,19 @@ def test_detect_does_not_trust_running_rigctld(tmp_path):
     assert r.ok and r.rigctld_port == 4532
 
 
-def test_appimage_uses_only_system_rigctld(tmp_path, monkeypatch):
-    """Beta-AppImage: Dauerdienst nur mit eigenem Hamlib des Systems, nie der mitgelieferte."""
+def test_system_rigctld_from_path(tmp_path, monkeypatch):
+    """Dauerdienst: rigctld aus dem Suchpfad des Systems (seit 0.10.48.2 ohne AppImage-Sonderfall)."""
     import os
     from gogoham import rigservice
-    app, sysbin = tmp_path / "app" / "usr" / "bin", tmp_path / "usr" / "bin"
-    for d in (app, sysbin):
-        d.mkdir(parents=True)
-        (d / "rigctld").write_text("#!/bin/sh\n")
-        (d / "rigctld").chmod(0o755)
-    monkeypatch.setenv("APPDIR", str(tmp_path / "app"))
-    assert rigservice.system_rigctld(str(app)) == ""
-    assert rigservice.system_rigctld(f"{app}{os.pathsep}{sysbin}") == str(sysbin / "rigctld")
-    monkeypatch.setenv("PATH", str(app))
+    empty, sysbin = tmp_path / "leer", tmp_path / "usr" / "bin"
+    empty.mkdir()
+    sysbin.mkdir(parents=True)
+    (sysbin / "rigctld").write_text("#!/bin/sh\n")
+    (sysbin / "rigctld").chmod(0o755)
+    assert rigservice.system_rigctld(str(empty)) == ""
+    assert rigservice.system_rigctld(f"{empty}{os.pathsep}{sysbin}") == str(sysbin / "rigctld")
     monkeypatch.setattr(rigservice.shutil, "which", lambda n: "/usr/bin/systemctl")
     ok = lambda cmd, t=30: rigservice.subprocess.CompletedProcess(cmd, 0, "running\n", "")  # noqa: E731
-    assert not rigservice.available(ok)
-    monkeypatch.setenv("PATH", f"{app}{os.pathsep}{sysbin}")
     assert rigservice.available(ok)
-    monkeypatch.delenv("APPDIR")
-    assert rigservice.system_rigctld(str(app)) == str(app / "rigctld")
+    monkeypatch.setattr(rigservice.shutil, "which", lambda n: None)
+    assert not rigservice.available(ok)

@@ -429,11 +429,10 @@ def unit_name(port: int) -> str:
 
 
 def system_rotctld() -> str:
-    """rotctld des Systems (nie der aus einem AppImage)."""
-    appdir = os.environ.get("APPDIR", "")
+    """rotctld des Systems ("" = keiner gefunden)."""
     for d in os.environ.get("PATH", "").split(os.pathsep):
         exe = os.path.join(d, "rotctld")
-        if d and os.access(exe, os.X_OK) and not (appdir and exe.startswith(appdir)):
+        if d and os.access(exe, os.X_OK):
             return exe
     return ""
 

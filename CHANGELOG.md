@@ -4,6 +4,21 @@ Was in jeder Version neu ist, die neueste zuerst. Die Versionsnummern: 0.Y = Sam
 
 *Changelog of GoGoHam, newest first (in German).*
 
+## Neu in 0.10.48.2
+
+* **Diagnose aufzeichnen.** Neu unter Hilfe → „Diagnose aufzeichnen …“ (und als Knopf im
+  Fehlerbericht): GoGoHam schreibt mit, welche Befehle es ans Funkgerät schickt und was zurückkommt,
+  bei Icom über das Netzwerk auch jedes CI-V-Paket zwischen rigctld und Funkgerät. Fehler einmal
+  nachmachen, unten in der Statuszeile auf „Diagnose läuft“ klicken – die Aufzeichnung steht dann im
+  Fehlerbericht. Es wird nur mitgelesen, gesendet und verstellt wird nichts; nach 5 Minuten hört die
+  Aufzeichnung von selbst auf.
+* **„Verbindung testen“ sagt jetzt, was los ist.** Statt „unbekannter Fehler“ steht da, was Hamlib
+  geantwortet hat. Läuft schon eine Verbindung, fragt der Test bei einem Aussetzer ein zweites Mal
+  nach. Der Hinweis zu Baudrate und DTR/RTS kommt nur noch bei Geräten am Kabel, nicht mehr bei
+  Geräten im Netzwerk. Gescheiterte Tests stehen außerdem im Fehlerbericht.
+* **AppImage-Reste entfernt.** GoGoHam gibt es nicht mehr als AppImage; die Sonderfälle dafür sind
+  aus Programm und Handbuch raus.
+
 ## Neu in 0.10.48.1
 
 * **Uhrzeit-Hinweis: „2 Minuten“ statt „120,0 Sekunden“.** Lag die PC-Uhr knapp unter zwei Minuten

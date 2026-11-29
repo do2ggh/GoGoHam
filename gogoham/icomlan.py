@@ -754,6 +754,8 @@ class Bridge:
         self.session: Session | None = None
         self.running = True
         self.fatal = ""
+        from .diag import CivTap                 # Diagnose aufzeichnen (0.10.48.2), nur lesend
+        self.diag = CivTap(self.rig_port) if self.rig_port else None
 
     def emit(self, state: str, text: str = "") -> None:
         try:
@@ -788,6 +790,8 @@ class Bridge:
         self.session.start()
 
     def _to_pty(self, data: bytes) -> None:
+        if self.diag is not None:
+            self.diag.data("←", data)
         try:
             os.write(self.master, data)
         except (BlockingIOError, OSError):
@@ -830,6 +834,8 @@ class Bridge:
                         except (BlockingIOError, OSError):
                             data = b""
                         if data:
+                            if self.diag is not None:
+                                self.diag.data("→", data)
                             self.session.send_civ(data)
                     elif key.data == "tx":
                         try:
@@ -854,6 +860,8 @@ class Bridge:
                             break
                 if not self.running:
                     break
+                if self.diag is not None:
+                    self.diag.tick()
                 self.session.tick()
                 if self.session.stale():
                     self.emit("reconnect", "")
@@ -872,6 +880,8 @@ class Bridge:
         self.running = False
 
     def shutdown(self) -> None:
+        if getattr(self, "diag", None) is not None:
+            self.diag.close()
         if self.rigctld is not None:
             self.rigctld.terminate()
             try:

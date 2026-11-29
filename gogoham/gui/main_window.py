@@ -340,7 +340,7 @@ class MainWindow(QMainWindow):
 
     def _serial_access_check(self) -> None:
         """Einmal anbieten, USB-Geräte (Funkgerät, GPS …) freizugeben, wenn GoGoHam sie noch
-        nicht öffnen dürfte – die Pakete bringen die Regel mit, AppImage & Co. nicht (0.10.25)."""
+        nicht öffnen dürfte – die Pakete bringen die Regel mit, install.sh nicht (0.10.25)."""
         from .. import livestick, permissions
         if self.cfg.get("serial_access_asked") or livestick.is_live() or \
                 permissions.access_ok():
@@ -764,6 +764,12 @@ class MainWindow(QMainWindow):
                                         "Alt+Shift+R = Long Path, Alt+S = Stopp"))
         self.lbl_sb_rotor.clicked.connect(lambda: self.open_settings("rotor"))
         self.lbl_sb_rotor.hide()
+        self.btn_sb_diag = QPushButton("")       # Diagnose läuft (0.10.48.2): Klick = beenden
+        self.btn_sb_diag.setToolTip(tr("Diagnose läuft – klicken zum Beenden"))
+        self.btn_sb_diag.setStyleSheet("font-weight:bold;")
+        self.btn_sb_diag.clicked.connect(self.stop_diag)
+        self.btn_sb_diag.hide()
+        self.statusBar().addPermanentWidget(self.btn_sb_diag)
         self.statusBar().addPermanentWidget(self.lbl_sb_wpm)
         self.statusBar().addPermanentWidget(self.lbl_sb_rotor)
         from .gps_watch import GpsWatch
@@ -1032,6 +1038,7 @@ class MainWindow(QMainWindow):
         m.addSeparator()
         self._act(m, tr("Nach neuer Version suchen …"), self.check_version_now)
         self._act(m, tr("Fehlerbericht erstellen …"), self.bug_report)
+        self.act_diag = self._act(m, tr("Diagnose aufzeichnen …"), self.toggle_diag)
         m.addSeparator()
         # 0.8.28.4: freiwillige Spende, öffnet nur den Link im Browser
         self.act_donate = self._act(m, tr("☕ Spendier DO2GGH einen Kaffee"),
@@ -3800,6 +3807,8 @@ class MainWindow(QMainWindow):
     def _mode_changed(self, mode: str) -> None:
         if getattr(self, "_updating", False):
             return
+        from .. import diag
+        diag.event(tr("Betriebsart in GoGoHam gewählt: {m}", m=mode))
         if self._rig_connected() and not self.locked_by and mode not in ("FT8", "FT4", "PSK31", "JT65"):
             self.rig.submit("set_mode", self._rig_mode_for(mode), RIG_FILTER)
         if not self.ed_call.text():
@@ -3918,6 +3927,8 @@ class MainWindow(QMainWindow):
                                  and self.cb_mode.currentText() in ("RTTY", "RTTYR")):
                     if self.cb_mode.findText(mode) < 0:
                         self.cb_mode.addItem(mode)
+                    from .. import diag
+                    diag.event(tr("Anzeige übernimmt Betriebsart vom Funkgerät: {m}", m=mode))
                     self.cb_mode.setCurrentText(mode)
                     self._update_macro_buttons()
                     if not self.ed_call.text():
@@ -6008,9 +6019,73 @@ class MainWindow(QMainWindow):
         from .feedback import open_contact
         open_contact(self, self._my_call())
 
-    def bug_report(self) -> None:
+    def bug_report(self, diag_lines: list[str] | None = None) -> None:
         from .feedback import BugReportDialog
-        BugReportDialog(self.cfg, self._my_call(), self).exec()
+        dlg = BugReportDialog(self.cfg, self._my_call(), self, diag_lines=diag_lines)
+        if dlg.exec() == BugReportDialog.DIAG:
+            self.toggle_diag()
+
+    # ------------------------------------------------ Diagnose aufzeichnen (0.10.48.2)
+    def toggle_diag(self) -> None:
+        from .. import diag
+        if diag.REC.active():
+            self.stop_diag()
+            return
+        box = QMessageBox(QMessageBox.Icon.Information, tr("Diagnose aufzeichnen"),
+                          tr("GoGoHam schreibt jetzt mit, was es mit dem Funkgerät redet (bei "
+                             "Icom über das Netzwerk auch, was rigctld und das Funkgerät "
+                             "austauschen). Es wird nur mitgelesen – gesendet und verstellt wird "
+                             "dabei nichts.\n\n"
+                             "So geht es: „Starten“ klicken, den Fehler einmal nachmachen (z. B. "
+                             "die Betriebsart umstellen), dann unten in der Statuszeile auf "
+                             "„Diagnose läuft“ klicken. Danach öffnet sich der Fehlerbericht mit "
+                             "der Aufzeichnung. Nach {m} Minuten hört sie von selbst auf.",
+                             m=diag.MAX_SECONDS // 60), parent=self)
+        start = box.addButton(tr("Starten"), QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(QMessageBox.StandardButton.Cancel)
+        box.exec()
+        if box.clickedButton() is not start:
+            return
+        diag.REC.start(diag.MAX_SECONDS)
+        diag.flag_start(diag.MAX_SECONDS)
+        st = self.rig.snapshot() if self.rig else None
+        diag.event(tr("Aufzeichnung gestartet – Profil „{p}“, CAT {c}, Anzeige {f} Hz {m}",
+                      p=self._profile_name(), c=tr("verbunden") if st and st.connected
+                      else tr("nicht verbunden"), f=st.freq if st else 0,
+                      m=self.cb_mode.currentText()))
+        self.act_diag.setText(tr("Diagnose beenden"))
+        if not hasattr(self, "_diag_timer"):
+            self._diag_timer = QTimer(self)
+            self._diag_timer.timeout.connect(self._diag_tick)
+        self._diag_timer.start(1000)
+        self._diag_tick()
+        self.btn_sb_diag.show()
+
+    def _diag_tick(self) -> None:
+        from .. import diag
+        if not diag.REC.active():
+            self.stop_diag()
+            return
+        left = max(0, int(diag.REC.until - time.time()))
+        self.btn_sb_diag.setText(tr("⏺ Diagnose läuft {t} – beenden",
+                                    t=f"{left // 60}:{left % 60:02d}"))
+
+    def stop_diag(self) -> None:
+        from .. import diag
+        if getattr(self, "_diag_timer", None) is not None:
+            self._diag_timer.stop()
+        if self.btn_sb_diag.isHidden() and not diag.REC.on:
+            return
+        diag.event(tr("Aufzeichnung beendet"))
+        lines = diag.REC.stop()
+        diag.flag_stop()
+        self.btn_sb_diag.hide()
+        self.act_diag.setText(tr("Diagnose aufzeichnen …"))
+        self.sb.showMessage(tr("Diagnose beendet – der Fehlerbericht öffnet sich gleich …"), 4000)
+
+        def show():
+            self.bug_report(diag_lines=lines + diag.collect_civ())
+        QTimer.singleShot(int(diag.wait_s() * 1000), show)
 
 
 def cat_text(real_model: int, profile_model: int, profile_name: str,

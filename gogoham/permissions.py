@@ -53,7 +53,7 @@ def fix_command(group: str) -> list[str]:
 # --- Freigabe-Regel (ab 0.10.25) ----------------------------------------------------------
 # Statt Gruppe: eine udev-Regel mit „uaccess“ gibt USB-Seriell-Geräte dem angemeldeten
 # Benutzer – sofort, ohne neu anmelden. Die Pakete bringen sie mit (/usr/lib/udev/rules.d);
-# ohne Paket (AppImage, install.sh) spielt GoGoHam sie nach dem Systempasswort selbst ein.
+# ohne Paket (install.sh, Quelltext) spielt GoGoHam sie nach dem Systempasswort selbst ein.
 RULE_NAME = "70-gogoham.rules"
 RULE_DIRS = ("/etc/udev/rules.d", "/usr/lib/udev/rules.d", "/lib/udev/rules.d")
 RULE_TARGET = "/etc/udev/rules.d/" + RULE_NAME
@@ -99,6 +99,6 @@ RULE_SCRIPT = ('umask 022; mkdir -p /etc/udev/rules.d && printf "%s" "$1" > ' + 
 
 
 def rule_command(text: str | None = None) -> list[str]:
-    """Regel einspielen (pkexec: Systempasswort). Der Inhalt geht als Argument mit – root kann
-    eine Datei im AppImage (FUSE) oft nicht lesen."""
+    """Regel einspielen (pkexec: Systempasswort). Der Inhalt geht als Argument mit – so muss
+    root keine Datei aus dem Benutzerordner lesen."""
     return ["pkexec", "/bin/sh", "-c", RULE_SCRIPT, "sh", text if text is not None else rule_text()]

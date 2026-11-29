@@ -35,12 +35,9 @@ def test_latest_picks_highest_tag(tmp_path):
 
 
 def test_install_kind_and_text(monkeypatch):
-    monkeypatch.delenv("APPIMAGE", raising=False)
     assert vc.install_kind("/usr/lib/python3.13/site-packages/gogoham/versioncheck.py") == "package"
     assert vc.install_kind("/home/x/.local/share/gogoham/app/gogoham/versioncheck.py") == "script"
     assert vc.install_kind("/home/x/Projekte/gogoham/gogoham/versioncheck.py") == "source"
-    monkeypatch.setenv("APPIMAGE", "/tmp/GoGoHam.AppImage")
-    assert vc.install_kind("/usr/lib/x.py") == "appimage"
     assert "Systemupdate" in vc.hint_text("9.9", "package")
     assert "ein Klick" in vc.hint_text("9.9", "script")          # 0.10.47: per Knopf
     assert "install.sh" in vc.hint_text("9.9", "source")

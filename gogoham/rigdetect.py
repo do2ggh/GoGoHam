@@ -179,7 +179,7 @@ def stable_name(path: str) -> str:
 def _verify_rigctld(port: int) -> bool:
     """Antwortet das Gerät dem laufenden rigctld? (liest einmal Frequenz/Mode)"""
     from .hamlib import _read_via_rigctld
-    return _read_via_rigctld("127.0.0.1", port, 4.0).ok
+    return _read_via_rigctld("127.0.0.1", port, 4.0, retry=False).ok
 
 
 def port_held(path: str, proc: str = "/proc") -> bool:

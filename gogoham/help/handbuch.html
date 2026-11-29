@@ -32,8 +32,6 @@ PySide6 (mit QtMultimedia für die Sprachausgabe), NumPy, Hamlib und SQLite, leg
 es die USB-Geräte (Funkgerät-Kabel, GPS, WinKeyer) für dich freigeben soll – das gilt sofort, ohne
 neu anmelden (siehe <a href="#usb-freigabe">USB-Geräte freigeben</a>). Starten im Terminal mit
 <code>gogoham</code>.</p>
-<p><i>Beta-AppImage:</i> Für Testerinnen und Tester gibt es GoGoHam auch als AppImage – eine
-einzelne Datei zum Ausführen, ohne Installation. Sie läuft auf fast jedem Linux. Zum Entfernen die Datei einfach löschen.</p>
 <h3 id="deinstallieren">Deinstallieren</h3>
 <p>Im Terminal: <code>bash ~/.local/share/gogoham/uninstall.sh</code> (ab 0.8.23.5). Das Skript
 fragt vorher nach und entfernt Programm, Startbefehl, Startmenü-Eintrag und Symbole. Auf Wunsch
@@ -123,7 +121,7 @@ an andere Plätze (<kbd>Strg+T</kbd>).</li>
 <li><b>Fenster:</b> alle Zusatzfenster – Bandmap, Super Check Partial · Karte, Baken, Bandöffnung ·
 Rotor, Station. Häkchen = Fenster offen = Funktion an.</li>
 <li><b>Hilfe:</b> Handbuch, Tastenkürzel (<kbd>Strg+H</kbd>) · Nach neuer Version suchen,
-Fehlerbericht erstellen · ☕ Spendier DO2GGH einen Kaffee, Über GoGoHam.</li>
+Fehlerbericht erstellen, Diagnose aufzeichnen · ☕ Spendier DO2GGH einen Kaffee, Über GoGoHam.</li>
 </ul>
 <p id="handbuch-suche"><b>Im Handbuch suchen (ab 0.10.19):</b> Tipp oben ins Suchfeld – darunter
 erscheint eine <b>Trefferliste</b> mit Kapitel und Textausschnitt. Kapitel und Abschnitte, deren
@@ -261,7 +259,10 @@ benutzt wird. Hängt ein solcher Dienst ohne Gerät (z. B. weil er vor der Brüc
 startet „Erkennen“ ihn <b>neu</b>, statt ihn abzuschalten. Ein Dienst, der über die Brücke läuft,
 wird nie abgeschaltet.</li>
 <li><b>Verbindung testen:</b> liest einmal Frequenz und Mode. Es wird <b>nichts gesendet</b>.
-Läuft das Gerät schon, wird kurz getrennt und danach automatisch wieder verbunden.</li>
+Läuft das Gerät schon, wird kurz getrennt und danach automatisch wieder verbunden. Antwortet
+ein laufender rigctld einmal nicht, fragt GoGoHam ein zweites Mal nach. Klappt es dann immer noch
+nicht, steht da, was Hamlib dazu gesagt hat (ab 0.10.48.2) – hilft das nicht weiter, zeigt
+<a href="#diagnose">Diagnose aufzeichnen</a> genauer, was passiert.</li>
 <li><b>PTT testen:</b> Nach einer Rückfrage (Antenne oder Dummy-Load angeschlossen, Leistung
 passend, Frequenz frei?) geht das Gerät für <b>1 Sekunde auf Senden</b> und danach von selbst
 wieder auf Empfang – auch wenn unterwegs etwas schiefgeht, schaltet GoGoHam PTT immer wieder
@@ -303,10 +304,7 @@ festen Namen der Schnittstelle. Ist das Gerät abgesteckt, wartet rigctld, bis e
 Ändern genügt – GoGoHam passt den Dienst an. Löschst du das Profil oder stellst es um, fragt
 GoGoHam, ob der rigctld <b>für andere Programme weiterlaufen</b> soll (Standard: ja, ab
 0.8.23.5) – dann wird er als eigenständiger Dienst übergeben, und GoGoHam fasst ihn nicht mehr
-an; sonst wird er entfernt. Beim Rotor ebenso.
-<i>Beta-AppImage:</i> Diese Möglichkeit gibt es dort nur, wenn auf dem PC ein eigenes Hamlib
-installiert ist (z. B. Fedora: <code>sudo dnf install hamlib</code>) – der Dienst benutzt dann
-dessen rigctld.</li>
+an; sonst wird er entfernt. Beim Rotor ebenso.</li>
 <li><b>Vorhandenen rigctld benutzen</b> – z. B. einen Systemdienst, der immer läuft. GoGoHam
 ruft nur an und startet nichts.</li>
 </ul>
@@ -2956,7 +2954,7 @@ Betrieb. Dieselbe Regel sagt dem Hintergrunddienst <i>ModemManager</i>, dass er 
 Ruhe lassen soll (er hält sie sonst für ein Handy-Modem).</p>
 <ul>
 <li><b>Installation über die Paketquelle</b> und <b>Live-Stick</b>: Die Regel ist schon dabei.</li>
-<li><b>AppImage oder <code>./install.sh</code></b>: Fehlt die Freigabe, bietet GoGoHam beim Start
+<li><b><code>./install.sh</code></b>: Fehlt die Freigabe, bietet GoGoHam beim Start
 einmal <b>„Jetzt freigeben“</b> an – ein Klick und das Systempasswort. Später geht das unter
 <b>Einstellungen → GPS → „USB-Geräte freigeben …“</b> oder über den Knopf „Berechtigung
 einrichten …“ beim Funkgerät.</li>
@@ -2979,6 +2977,16 @@ USB-Kennung, die Funkgeräte-Einstellungen und die letzten Meldungen. <b>Passwö
 nicht dabei.</b> „E-Mail an DO2GGH …“ legt den Bericht als Datei in deinen persönlichen Ordner und
 öffnet dein E-Mail-Programm – die Datei bitte selbst anhängen. Alternativ „Als Datei speichern …“ oder
 „Kopieren“.</li>
+<li id="diagnose"><b>Diagnose aufzeichnen</b> (ab 0.10.48.2): für Fehler mit dem Funkgerät, die sich
+aus der Ferne nicht nachstellen lassen – zum Beispiel, wenn die Betriebsart zurückspringt. Menü
+<b>Hilfe → Diagnose aufzeichnen …</b> (oder der gleichnamige Knopf im Fehlerbericht) → „Starten“.
+Jetzt den Fehler einmal nachmachen und dann unten in der Statuszeile auf <b>„⏺ Diagnose läuft …
+– beenden“</b> klicken. Danach öffnet sich der Fehlerbericht mit der Aufzeichnung: welche Befehle
+GoGoHam ans Funkgerät geschickt hat und was zurückkam, mit Uhrzeit (UTC). Bei Icom über das
+Netzwerk steht zusätzlich jedes CI-V-Paket zwischen rigctld und dem Funkgerät drin – auch das, was
+andere Programme über diesen rigctld schicken. Eine Abfrage, deren Antwort gleich bleibt, steht
+nur einmal da (mit der Zahl der Wiederholungen). Die Aufzeichnung <b>liest nur mit</b>, gesendet
+und verstellt wird nichts. Nach 5 Minuten hört sie von selbst auf.</li>
 <li>Die Meldungen schreibt GoGoHam in <code>~/.local/state/gogoham/gogoham.log</code> (höchstens
 1,5 MB, Älteres wird überschrieben). Abstürze landen dort mit dem genauen Fehlertext.</li>
 <li><b>Kontakt zu DO2GGH</b> (in der Menüleiste, nur in Versionen vor 1.0): öffnet eine E-Mail an

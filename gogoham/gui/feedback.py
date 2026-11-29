@@ -34,12 +34,15 @@ def open_contact(parent, call: str = "") -> None:
 class BugReportDialog(QDialog):
     """Bericht zeigen; speichern, kopieren oder per E-Mail an DO2GGH."""
 
-    def __init__(self, cfg: dict, call: str = "", parent=None):
+    DIAG = 2                              # Rückgabe von exec(): Diagnose aufzeichnen
+
+    def __init__(self, cfg: dict, call: str = "", parent=None,
+                 diag_lines: list[str] | None = None):
         super().__init__(parent)
         self.call = call
         self.setWindowTitle(tr("Fehlerbericht"))
         self.resize(820, 600)
-        self.report = bugreport.build(cfg)
+        self.report = bugreport.build(cfg, diag_lines=diag_lines)
         v = QVBoxLayout(self)
         info = QLabel(tr("Das steht im Bericht. Passwörter und deine QSOs sind <b>nicht</b> "
                          "dabei. Schreib unten in die E-Mail kurz, was du gemacht hast und was "
@@ -54,6 +57,13 @@ class BugReportDialog(QDialog):
         self.btn_mail = bb.addButton(tr("E-Mail an DO2GGH …"), QDialogButtonBox.ButtonRole.ActionRole)
         self.btn_save = bb.addButton(tr("Als Datei speichern …"), QDialogButtonBox.ButtonRole.ActionRole)
         self.btn_copy = bb.addButton(tr("Kopieren"), QDialogButtonBox.ButtonRole.ActionRole)
+        self.btn_diag = None
+        if diag_lines is None:
+            self.btn_diag = bb.addButton(tr("Diagnose aufzeichnen …"),
+                                         QDialogButtonBox.ButtonRole.ActionRole)
+            self.btn_diag.setToolTip(tr("Zeichnet auf, was GoGoHam und das Funkgerät miteinander "
+                                        "reden – für Fehler mit dem Funkgerät"))
+            self.btn_diag.clicked.connect(lambda: self.done(self.DIAG))
         bb.addButton(QDialogButtonBox.StandardButton.Close)
         bb.rejected.connect(self.reject)
         self.btn_mail.clicked.connect(self.send_mail)

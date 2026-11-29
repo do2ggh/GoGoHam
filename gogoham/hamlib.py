@@ -273,8 +273,11 @@ class TestResult:
 
 
 def test_connection(model: int, device: str, baud: int, extra: str = "",
-                    timeout: float = 8.0) -> TestResult:
-    """Einmal Frequenz und Mode lesen – **liest nur**, sendet nie."""
+                    timeout: float = 8.0, cable_hint: bool = True) -> TestResult:
+    """Einmal Frequenz und Mode lesen – **liest nur**, sendet nie.
+
+    cable_hint=False: kein Hinweis zu Baudrate/DTR/RTS (Abfrage über einen laufenden rigctld
+    oder übers Netzwerk – da hilft er nicht weiter, 0.10.48.2)."""
     exe = rigctl_exe()
     if not exe:
         return TestResult(False, tr("rigctl nicht gefunden – bitte Hamlib installieren"))
@@ -300,13 +303,20 @@ def test_connection(model: int, device: str, baud: int, extra: str = "",
         return TestResult(False, tr("rigctl ließ sich nicht starten: {e}", e=e))
     lines = [ln.strip() for ln in r.stdout.splitlines() if ln.strip()]
     if r.returncode != 0 or not lines or not lines[0].isdigit():
-        err = (r.stderr.strip().splitlines() or [tr("unbekannter Fehler")])[-1]
+        err = failure_detail(r.returncode, r.stdout, r.stderr)
+        from . import applog
+        applog.message(f"Verbindungstest {' '.join(cmd)}: rc={r.returncode} "
+                       f"stdout={r.stdout.strip()[:300]!r} stderr={r.stderr.strip()[-300:]!r}",
+                       "warn")
         nice = explain_error(r.stderr, device)
         if nice:
             return TestResult(False, nice)
-        return TestResult(False, tr("Keine Verbindung: {err}", err=err) + " " + tr(
-            "Ältere Geräte über ein Interface: Baudrate wie im Gerätemenü? Braucht das Interface "
-            "Strom über DTR/RTS (→ Erweiterte Einstellungen)?"))
+        text = tr("Keine Verbindung: {err}", err=err)
+        if cable_hint:
+            text += " " + tr("Ältere Geräte über ein Interface: Baudrate wie im Gerätemenü? "
+                             "Braucht das Interface Strom über DTR/RTS (→ Erweiterte "
+                             "Einstellungen)?")
+        return TestResult(False, text)
     hz = int(lines[0])
     mode = lines[1] if len(lines) > 1 else "?"
     from .i18n import num
@@ -314,9 +324,37 @@ def test_connection(model: int, device: str, baud: int, extra: str = "",
     return TestResult(True, tr("Verbindung in Ordnung: {khz} kHz, {mode}", khz=khz, mode=mode))
 
 
-def _read_via_rigctld(host: str, port: int, timeout: float = 8.0) -> TestResult:
-    """Frequenz/Mode über einen laufenden rigctld lesen (Hamlib „NET rigctl“, Modell 2)."""
-    return test_connection(2, f"{host}:{int(port)}", 0, timeout=timeout)
+def failure_detail(rc: int, stdout: str, stderr: str) -> str:
+    """Was Hamlib beim Scheitern gesagt hat – statt nur „unbekannter Fehler“ (0.10.48.2)."""
+    err = [ln.strip() for ln in (stderr or "").splitlines() if ln.strip()]
+    if err:
+        return err[-1]
+    out = " | ".join(ln.strip() for ln in (stdout or "").splitlines() if ln.strip())
+    if len(out) > 120:
+        out = out[:117] + "…"
+    if out:
+        return tr("Hamlib nennt keinen Grund (Rückgabewert {rc}, Antwort: {out})", rc=rc, out=out)
+    return tr("Hamlib nennt keinen Grund und hat nichts geantwortet (Rückgabewert {rc})", rc=rc)
+
+
+def _read_via_rigctld(host: str, port: int, timeout: float = 8.0, retry_wait: float = 0.5,
+                      tester=None, retry: bool = True) -> TestResult:
+    """Frequenz/Mode über einen laufenden rigctld lesen (Hamlib „NET rigctl“, Modell 2).
+
+    Läuft schon eine Verbindung, kann eine einzelne Abfrage danebengehen (GoGoHam fragt
+    gleichzeitig) – dann einmal nachfassen (0.10.48.2)."""
+    import time
+    tester = tester or test_connection
+    res = tester(2, f"{host}:{int(port)}", 0, timeout=timeout, cable_hint=False)
+    if res.ok or not retry:
+        return res
+    time.sleep(retry_wait)
+    again = tester(2, f"{host}:{int(port)}", 0, timeout=timeout, cable_hint=False)
+    if again.ok:
+        return again
+    return TestResult(False, again.text + " " + tr(
+        "rigctld läuft, aber das Funkgerät hat zweimal nicht geantwortet. Hilfe → „Diagnose "
+        "aufzeichnen …“ zeigt, was zwischen GoGoHam und dem Funkgerät passiert."))
 
 
 def test_profile(prof: dict, timeout: float = 8.0) -> TestResult:

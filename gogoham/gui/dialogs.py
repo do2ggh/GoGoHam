@@ -2397,7 +2397,8 @@ class AboutDialog(QDialog):
             tr("Übungsmodus für CW und SSB: Run (erfundene Stationen rufen an), S&P am VFO-Knopf "
                "und gemischt, mit Auswertung – nichts wird gesendet"),
             tr("Ansagen per Sprachausgabe – auch für sehbehinderte Funkamateure"),
-            tr("Automatische Sicherungen mit Reparatur, Uhrzeit-Prüfung, Fehlerbericht"),
+            tr("Automatische Sicherungen mit Reparatur, Uhrzeit-Prüfung, Fehlerbericht mit "
+               "Diagnose-Aufzeichnung (Funkgerät)"),
             tr("Einstellbare Log-Spalten je Contest, Designs hell und dunkel, Oberfläche in "
                "{n} Sprachen, Handbuch auf Deutsch und Englisch mit Suche",
                n=len(_languages())),

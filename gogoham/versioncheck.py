@@ -10,7 +10,6 @@ from __future__ import annotations
 from .i18n import tr
 
 import json
-import os
 import re
 import threading
 import urllib.error
@@ -53,10 +52,8 @@ def latest(timeout: float = 8.0, url: str | None = None) -> str:
 
 
 def install_kind(module_file: str | None = None) -> str:
-    """Wie GoGoHam installiert ist: appimage, stick (GoGoHam-Live-Stick, ab 0.10.24),
+    """Wie GoGoHam installiert ist: stick (GoGoHam-Live-Stick, ab 0.10.24),
     package (Paket der Distribution), script (install.sh) oder source (Quelltext-Ordner)."""
-    if os.environ.get("APPIMAGE"):
-        return "appimage"
     if module_file is None:
         from . import livestick
         if livestick.is_live():
@@ -76,8 +73,6 @@ def hint_text(version: str, kind: str | None = None) -> str:
         how = tr("Zum Aktualisieren: Hilfe → „Nach neuer Version suchen …“ – ein Klick genügt.")
     elif kind == "package":
         how = tr("Sie kommt mit dem nächsten Systemupdate.")
-    elif kind == "appimage":
-        how = tr("Das neue Beta-AppImage bekommst du von DO2GGH.")
     else:
         how = tr("Neuen Quelltext holen und install.sh noch einmal ausführen.")
     return head + " " + how

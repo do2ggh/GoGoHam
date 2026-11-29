@@ -34,11 +34,9 @@ def main() -> None:
     from .. import APP_NAME, __version__
     from .. import config as cfgmod
     from .. import applog
-    import os
     import platform
     if applog.setup():                    # Protokoll für den Fehlerbericht (ab 0.8.18.3)
-        applog.LOG.info("Start %s %s%s · Python %s", APP_NAME, __version__,
-                        " (AppImage)" if os.environ.get("APPIMAGE") else "",
+        applog.LOG.info("Start %s %s · Python %s", APP_NAME, __version__,
                         platform.python_version())
 
     app = QApplication(sys.argv)

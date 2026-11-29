@@ -47,30 +47,17 @@ def _run(cmd: list[str], timeout: float = 30) -> subprocess.CompletedProcess:
 
 
 def system_rigctld(path: str | None = None) -> str:
-    """rigctld des Systems – nie der aus dem AppImage (dessen Pfad ändert sich bei jedem Start).
-
-    Im AppImage (Umgebung APPDIR, nur für Beta-Tester) wird der mitgelieferte rigctld übersprungen;
-    "" = kein eigenes Hamlib auf dem System.
-    """
-    appdir = os.environ.get("APPDIR", "")
+    """rigctld des Systems ("" = kein Hamlib installiert)."""
     for d in (path if path is not None else os.environ.get("PATH", "")).split(os.pathsep):
         exe = os.path.join(d, "rigctld")
-        if not d or not os.access(exe, os.X_OK):
-            continue
-        if appdir and os.path.realpath(exe).startswith(os.path.realpath(appdir) + os.sep):
-            continue
-        return exe
+        if d and os.access(exe, os.X_OK):
+            return exe
     return ""
 
 
 def available(run=_run) -> bool:
-    """Gibt es einen systemd-Benutzerdienst-Manager (fast alle Distributionen)?
-
-    Im AppImage zusätzlich nur, wenn das System ein eigenes Hamlib (rigctld) hat.
-    """
+    """Gibt es einen systemd-Benutzerdienst-Manager (fast alle Distributionen)?"""
     if not shutil.which("systemctl"):
-        return False
-    if os.environ.get("APPDIR") and not system_rigctld():
         return False
     r = run(["systemctl", "--user", "is-system-running"], 10)
     return (r.stdout or "").strip() in ("running", "degraded", "starting")

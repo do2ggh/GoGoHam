@@ -32,9 +32,6 @@ repository is added, you also find GoGoHam in the software centre (e.g. Discover
 allow the USB devices (radio cables, GPS, WinKeyer) for you – this works right away, without logging
 in again (see <a href="#usb-freigabe">Allowing USB devices</a>). Start it in a terminal with
 <code>gogoham</code>.</p>
-<p><i>Beta AppImage:</i> For testers, GoGoHam is also available as an AppImage - a single file
-to run, with no installation. It runs on almost any Linux. To remove it,
-simply delete the file.</p>
 <h3 id="deinstallieren">Uninstalling</h3>
 <p>In a terminal: <code>bash ~/.local/share/gogoham/uninstall.sh</code> (from 0.8.23.5). The
 script asks first and removes the program, the start command, the menu entry and the icons. On
@@ -122,7 +119,7 @@ positions (<kbd>Ctrl+T</kbd>).</li>
 <li><b>Window:</b> all extra windows – Band map, Super Check Partial · Map, Beacons, Band openings ·
 Rotator, Station. Ticked = window open = function on.</li>
 <li><b>Help:</b> Manual, Keyboard shortcuts (<kbd>Ctrl+H</kbd>) · Check for a new version, Create
-bug report · ☕ Buy DO2GGH a coffee, About GoGoHam.</li>
+bug report, Record diagnostics · ☕ Buy DO2GGH a coffee, About GoGoHam.</li>
 </ul>
 <p id="handbuch-suche"><b>Searching the manual (from 0.10.19):</b> type into the search field at the
 top – a <b>list of hits</b> with chapter and text excerpt appears below it. Chapters and sections
@@ -259,7 +256,9 @@ If such a service hangs without a radio (e.g. because it started before the brid
 switched off.</li>
 <li><b>Test connection:</b> reads frequency and mode once. <b>Nothing is transmitted</b>.
 If the radio is already connected, it is disconnected briefly and reconnected
-automatically afterwards.</li>
+automatically afterwards. If a running rigctld does not answer once, GoGoHam asks a second time.
+If that fails too, it shows what Hamlib said (from 0.10.48.2) – if that does not help,
+<a href="#diagnose">Record diagnostics</a> shows in more detail what is going on.</li>
 <li><b>Test PTT:</b> after a confirmation (antenna or dummy load connected, power suitable,
 frequency clear?) the radio <b>transmits for 1 second</b> and then returns to receive by itself –
 even if something goes wrong on the way, GoGoHam always switches PTT off again. If the radio
@@ -299,9 +298,7 @@ If the radio is unplugged, rigctld waits until it is back. Changing it is enough
 adjusts the service. If you delete the profile or switch it, GoGoHam asks whether the rigctld
 should <b>keep running for other programs</b> (default: yes, from 0.8.23.5) – then it is handed
 over as an independent service and GoGoHam no longer touches it; otherwise it is removed. The
-same applies to the rotator.
-<i>Beta AppImage:</i> there this option is only offered if Hamlib is installed on the PC itself
-(e.g. Fedora: <code>sudo dnf install hamlib</code>) – the service then uses its rigctld.</li>
+same applies to the rotator.</li>
 <li><b>Use an existing rigctld</b> – e.g. a system service that is always running. GoGoHam
 only calls in and starts nothing.</li>
 </ul>
@@ -2874,7 +2871,7 @@ later. The same rule tells the background service <i>ModemManager</i> to leave G
 <ul>
 <li><b>Installed from the package repository</b> and <b>live stick</b>: the rule is already
 included.</li>
-<li><b>AppImage or <code>./install.sh</code></b>: if access is missing, GoGoHam offers <b>“Allow
+<li><b><code>./install.sh</code></b>: if access is missing, GoGoHam offers <b>“Allow
 now”</b> once at start – one click and the system password. Later this is under <b>Settings → GPS →
 “Allow USB devices …”</b> or the “Set up permission …” button for the radio.</li>
 <li>Where this kind of access does not exist, the old way via the group remains (<code>uucp</code>
@@ -2895,6 +2892,15 @@ matters for finding a bug: version, Linux distribution, Python/Qt/Hamlib, the po
 IDs, the radio settings and the recent messages. <b>Passwords and your QSOs are not included.</b>
 “E-mail to DO2GGH …” saves the report as a file in your home folder and opens your e-mail program –
 please attach the file yourself. Or use “Save as file …” or “Copy”.</li>
+<li id="diagnose"><b>Record diagnostics</b> (from 0.10.48.2): for problems with the radio that cannot
+be reproduced remotely – for example when the mode jumps back. Menu <b>Help → Record diagnostics
+…</b> (or the button of the same name in the bug report) → “Start”. Now reproduce the problem once,
+then click <b>“⏺ Diagnostics running … – stop”</b> in the status bar. The bug report then opens
+with the recording: which commands GoGoHam sent to the radio and what came back, with time (UTC).
+For Icom over the network it also contains every CI-V packet between rigctld and the radio –
+including what other programs send through this rigctld. A query whose answer stays the same is
+listed only once (with the number of repeats). The recording <b>only listens</b>; nothing is
+transmitted or changed. It stops by itself after 5 minutes.</li>
 <li>GoGoHam writes its messages to <code>~/.local/state/gogoham/gogoham.log</code> (at most 1.5 MB,
 older parts are overwritten). Crashes are recorded there with the exact error text.</li>
 <li><b>Contact DO2GGH</b> (in the menu bar, only in versions before 1.0): opens an e-mail to

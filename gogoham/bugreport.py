@@ -55,7 +55,7 @@ def _cmd(args: list[str]) -> str:
 
 
 def system_lines() -> list[str]:
-    lines = [f"{APP_NAME} {__version__}" + (" (Beta-AppImage)" if os.environ.get("APPIMAGE") else ""),
+    lines = [f"{APP_NAME} {__version__}",
              tr("Zeit (UTC): {t}", t=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())),
              f"System: {os_name()} · Kernel {platform.release()} · {platform.machine()}",
              f"Desktop: {os.environ.get('XDG_CURRENT_DESKTOP', '?')} · "
@@ -112,7 +112,8 @@ def config_lines(cfg: dict) -> list[str]:
     return out
 
 
-def build(cfg: dict, log_lines: list[str] | None = None, ports=None) -> str:
+def build(cfg: dict, log_lines: list[str] | None = None, ports=None,
+          diag_lines: list[str] | None = None) -> str:
     """Den ganzen Bericht als Text."""
     if log_lines is None:
         from . import applog
@@ -129,6 +130,9 @@ def build(cfg: dict, log_lines: list[str] | None = None, ports=None) -> str:
     text += section(tr("Schnittstellen"), ports_part)
     text += section(tr("Einstellungen (ohne Passwörter)"), config_lines(cfg))
     text += section(tr("Letzte Meldungen"), log_lines or [tr("(noch keine)")])
+    if diag_lines is not None:            # Hilfe → „Diagnose aufzeichnen …“ (0.10.48.2)
+        text += section(tr("Diagnose: GoGoHam und Funkgerät (Zeiten in UTC)"),
+                        diag_lines or [tr("(nichts aufgezeichnet)")])
     return "\n".join(text)
 
 
