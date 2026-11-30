@@ -15,6 +15,9 @@ class Client:
     def get_mode(self):
         return self.mode
 
+    def set_cache(self, ms):
+        pass
+
     def icom_civaddr(self):
         self.addr_calls += 1
         return 0xA2

@@ -249,12 +249,29 @@ class RigWorker(threading.Thread):
             for k, v in kw.items():
                 setattr(self.state, k, v)
 
+    def _fresh_mode(self) -> str:
+        """Betriebsart wirklich beim Funkgerät abfragen, nicht aus dem Zwischenspeicher von
+        Hamlib: direkt nach set_mode meldet rigctld sonst die gerade gesetzte Betriebsart, auch
+        wenn das Gerät sie abgelehnt hat (0.10.48.4, IC-9700)."""
+        try:
+            self.client.set_cache(0)
+        except RuntimeError:                    # älteres Hamlib ohne set_cache: abwarten
+            time.sleep(1.1)
+            return self.client.get_mode()
+        try:
+            return self.client.get_mode()
+        finally:
+            try:
+                self.client.set_cache(self.CACHE_MS)
+            except RuntimeError:
+                pass
+
     def _icom_fm_check(self, mode: str) -> None:
         """Icom + FM: prüfen, ob das Gerät wirklich umgeschaltet hat; sonst selbst schicken."""
         code = ICOM_FM_CODES.get(mode)
         if code is None or not is_icom_model(self.state.model):
             return
-        if self.client.get_mode() == mode:
+        if self._fresh_mode() == mode:
             return
         diag.event(tr("Funkgerät hat {m} über Hamlib nicht angenommen – GoGoHam schickt den "
                       "Befehl selbst", m=mode))
@@ -265,7 +282,7 @@ class RigWorker(threading.Thread):
             self.client.icom_set_mode_x26(self._civaddr, code)
             for wait in (0.3, 0.6):
                 time.sleep(wait)
-                if self.client.get_mode() == mode:
+                if self._fresh_mode() == mode:
                     ok = True
                     break
         except (RuntimeError, ValueError):

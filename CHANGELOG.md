@@ -4,6 +4,13 @@ Was in jeder Version neu ist, die neueste zuerst. Die Versionsnummern: 0.Y = Sam
 
 *Changelog of GoGoHam, newest first (in German).*
 
+## Neu in 0.10.48.4
+
+* **Icom: FM aus GoGoHam heraus klappt jetzt wirklich.** Die Prüfung aus 0.10.48.3 hat direkt
+  nach dem Umschalten nachgefragt – Hamlib hat da aber nicht das Funkgerät gefragt, sondern aus
+  seinem Zwischenspeicher „FM“ gemeldet, obwohl das Gerät abgelehnt hatte. Der Ersatzbefehl wurde
+  so nie geschickt. Jetzt fragt GoGoHam für diese Prüfung immer das Funkgerät selbst.
+
 ## Neu in 0.10.48.3
 
 * **Icom: FM lässt sich wieder einstellen.** Beim IC-9700 (und anderen neueren Icom-Geräten)
